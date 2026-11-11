@@ -15,13 +15,17 @@ export default function RefundPolicy() {
               We sell decants, so please choose your scent carefully.
             </h2>
             <p className="mt-5 max-w-md text-sm leading-relaxed text-white/55">
-              Every decant is repacked from an original, authentic bottle. Because we didn't
-              create the fragrance itself, we can't accept returns simply because the smell
-              isn't to your liking. We encourage you to read the notes and reviews before
-              you order.
+              Because this is a decant perfume, a refund or exchange is not applicable if the
+              customer doesn't like the smell of the perfume — as we didn't make it.
+            </p>
+            <p className="mt-4 max-w-md text-sm leading-relaxed text-white/55">
+              So, the customer must unbox the parcel in front of the delivery man, only to see
+              if the product is damaged or a different product was received (other than the
+              ordered product). If any of these two criteria is matched, only then is a
+              refund / exchange applicable.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/collection" className="primary-button">
+              <Link href="/shop" className="primary-button">
                 Shop the edit <ArrowRight size={14} />
               </Link>
               <Link href="/contact" className="secondary-button border-white/20 text-white hover:border-white">

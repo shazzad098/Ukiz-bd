@@ -1,10 +1,40 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { beginGoogleSignIn } from "@/lib/supabase";
+import { beginGoogleSignIn, isBrowserSupabaseConfigured } from "@/lib/supabase";
 import { rememberNext } from "@/lib/customer";
 
-export default function GoogleSignInButton({ label = "Continue with Google", nextPath }: { label?: string; nextPath?: string }) {
+/**
+ * Supabase returns terse provider errors. Turn the two that actually happen in
+ * setup ("provider not enabled", "redirect URL not allowed") into something the
+ * visitor — or the person configuring the project — can act on.
+ */
+function friendlyMessage(error: unknown): string {
+  const raw = error instanceof Error ? error.message : String(error ?? "");
+  const text = raw.toLowerCase();
+  if (text.includes("provider is not enabled") || text.includes("unsupported provider")) {
+    return "Google sign-in is not enabled for this site yet. Turn on Authentication → Providers → Google in Supabase.";
+  }
+  if (text.includes("redirect") && (text.includes("not allowed") || text.includes("invalid"))) {
+    return "This domain is not allowed as a Supabase redirect URL. Add it under Authentication → URL Configuration.";
+  }
+  if (text.includes("not configured")) {
+    return raw;
+  }
+  return raw || "Google sign-in could not start. Please try again.";
+}
+
+export default function GoogleSignInButton({
+  label = "Continue with Google",
+  nextPath,
+}: {
+  label?: string;
+  nextPath?: string;
+}) {
   const [pending, setPending] = useState(false);
+
+  // No public Supabase URL/anon key means the OAuth redirect cannot even be
+  // built. Rendering a button that always fails is worse than hiding it.
+  if (!isBrowserSupabaseConfigured()) return null;
 
   const start = async () => {
     setPending(true);
@@ -12,8 +42,7 @@ export default function GoogleSignInButton({ label = "Continue with Google", nex
       if (nextPath) rememberNext(nextPath);
       await beginGoogleSignIn();
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Google sign-in could not start.";
-      toast.error(message);
+      toast.error(friendlyMessage(error));
       setPending(false);
     }
   };

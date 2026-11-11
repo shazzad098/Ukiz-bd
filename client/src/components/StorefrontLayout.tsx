@@ -34,7 +34,7 @@ export default function StorefrontLayout({ children, title, eyebrow }: { childre
         <div className="container flex h-[72px] items-center justify-between gap-4">
           <BrandLogo />
           <nav aria-label="Main navigation" className="hide-mobile flex items-center gap-6 text-xs font-bold uppercase tracking-[.13em] text-[#4f4a42] lg:gap-7">
-            <Link href="/collection" className="nav-link">Collections</Link>
+            <Link href="/collection" className="nav-link">Shop</Link>
             <Link href="/finder" className="nav-link">Scent index</Link>
             <Link href="/about" className="nav-link">About</Link>
             <Link href="/contact" className="nav-link">Contact</Link>
@@ -68,7 +68,7 @@ export default function StorefrontLayout({ children, title, eyebrow }: { childre
         {menuOpen && (
           <nav id="store-mobile-menu" aria-label="Mobile navigation" className="border-t border-black/10 bg-[#f3f0e9] px-5 pb-6 pt-4 mobile-only">
             <div className="grid gap-4 text-sm font-semibold">
-              <Link href="/collection" onClick={() => setMenuOpen(false)}>Collection</Link>
+              <Link href="/collection" onClick={() => setMenuOpen(false)}>Shop</Link>
               <Link href="/finder" onClick={() => setMenuOpen(false)}>Scent index</Link>
               <Link href="/about" onClick={() => setMenuOpen(false)}>Our story</Link>
               <Link href="/contact" onClick={() => setMenuOpen(false)}>Contact</Link>
@@ -100,7 +100,7 @@ export default function StorefrontLayout({ children, title, eyebrow }: { childre
             </div>
             <div>
               <div className="mono mb-5 text-white/55">Explore</div>
-              <div className="grid gap-3 text-sm text-white/75"><Link href="/collection" className="hover:text-white">Collection</Link><Link href="/finder" className="hover:text-white">Scent index</Link><Link href="/about" className="hover:text-white">Our story</Link></div>
+              <div className="grid gap-3 text-sm text-white/75"><Link href="/finder" className="hover:text-white">Scent index</Link><Link href="/about" className="hover:text-white">Our story</Link></div>
             </div>
             <div>
               <div className="mono mb-5 text-white/55">For you</div>

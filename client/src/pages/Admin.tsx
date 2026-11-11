@@ -9,7 +9,13 @@ import {
   type SizeRow,
 } from "@/lib/products";
 import { OrderStatusPill } from "./CommercePages";
-import { DELIVERY_ZONE_LABELS, deliveryFeeFor } from "@shared/order";
+import { DELIVERY_ZONE_LABELS, deliveryFeeFor, paymentStatusLabel } from "@shared/order";
+import {
+  SITE_CONTENT_DEFAULTS,
+  siteContentFromSettings,
+  type SiteContent,
+  type SiteContentKey,
+} from "@shared/siteContent";
 import { ImagePicker } from "@/components/ImagePicker";
 import { toast } from "sonner";
 import {
@@ -20,8 +26,10 @@ import {
   ClipboardList,
   Database,
   Download,
+  ExternalLink,
   Eye,
   LayoutDashboard,
+  LayoutTemplate,
   LogOut,
   Mail,
   Megaphone,
@@ -42,14 +50,71 @@ import {
 } from "lucide-react";
 
 const menu = [
-  { label: "Overview", path: "/admin", icon: LayoutDashboard },
-  { label: "Products", path: "/admin/products", icon: Package },
-  { label: "Orders", path: "/admin/orders", icon: ShoppingCart },
-  { label: "Inbox", path: "/admin/contacts", icon: Mail },
-  { label: "Customers", path: "/admin/customers", icon: Users },
-  { label: "Coupons", path: "/admin/coupons", icon: Tag },
-  { label: "Settings", path: "/admin/settings", icon: Settings },
-];
+  {
+    label: "Overview",
+    path: "/admin",
+    icon: LayoutDashboard,
+    group: "Commerce",
+    title: "The business at a glance.",
+    description: "Revenue, orders, customers and stock health for the selected period.",
+  },
+  {
+    label: "Products",
+    path: "/admin/products",
+    icon: Package,
+    group: "Commerce",
+    title: "Your live catalogue.",
+    description: "Add compositions, adjust prices and stock, and upload product pictures.",
+  },
+  {
+    label: "Orders",
+    path: "/admin/orders",
+    icon: ShoppingCart,
+    group: "Commerce",
+    title: "Every order, end to end.",
+    description: "Verify advance payments, move orders forward and export reports.",
+  },
+  {
+    label: "Customers",
+    path: "/admin/customers",
+    icon: Users,
+    group: "Commerce",
+    title: "The people behind the orders.",
+    description: "Accounts, contact details, orders placed and lifetime spend.",
+  },
+  {
+    label: "Website",
+    path: "/admin/website",
+    icon: LayoutTemplate,
+    group: "Content",
+    title: "Shape the storefront.",
+    description: "Edit the homepage hero, story, sections and the welcome discount popup.",
+  },
+  {
+    label: "Coupons",
+    path: "/admin/coupons",
+    icon: Tag,
+    group: "Content",
+    title: "Discounts, in your control.",
+    description: "Create codes, set minimums and decide when each offer expires.",
+  },
+  {
+    label: "Inbox",
+    path: "/admin/contacts",
+    icon: Mail,
+    group: "Content",
+    title: "Messages from the shop.",
+    description: "Read contact-form notes and mark them new, read or resolved.",
+  },
+  {
+    label: "Settings",
+    path: "/admin/settings",
+    icon: Settings,
+    group: "System",
+    title: "How the shop runs.",
+    description: "Payment number, support contacts, announcement strip and delivery rules.",
+  },
+] as const;
 // Old URLs keep working: Inventory folded into Products (stock +/- lives in
 // the table), Analytics folded into Overview (status + top products panels).
 const legacyTabMap: Record<string, string> = {
@@ -852,6 +917,461 @@ function SettingsSection() {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Website / homepage content editor.
+// Every string lives in store_settings, so publishing here updates the live
+// homepage immediately (the public settings query is invalidated on save).
+// ---------------------------------------------------------------------------
+
+type ContentFieldType =
+  | "text"
+  | "textarea"
+  | "image"
+  | "product"
+  | "number"
+  | "toggle";
+
+type ContentField = {
+  key: SiteContentKey;
+  label: string;
+  help?: string;
+  type?: ContentFieldType;
+  span?: 2;
+};
+
+type ContentGroup = {
+  id: string;
+  label: string;
+  title: string;
+  description: string;
+  fields: ContentField[];
+};
+
+const websiteGroups: ContentGroup[] = [
+  {
+    id: "hero",
+    label: "Hero",
+    title: "The first screen.",
+    description:
+      "Headline, buttons and the hero image. Leave the image or product empty to use the first catalogue item automatically.",
+    fields: [
+      { key: "heroEyebrow", label: "Eyebrow", help: "Small label above the headline" },
+      { key: "heroTitle", label: "Headline — first line" },
+      { key: "heroTitleAccent", label: "Headline — gold accent", help: "Shown on the second line, in gold italic" },
+      { key: "heroSubtitle", label: "Sub-headline", type: "textarea", span: 2 },
+      { key: "heroPrimaryLabel", label: "Primary button label" },
+      { key: "heroPrimaryHref", label: "Primary button link", help: "#collection, /collection or a full URL" },
+      { key: "heroSecondaryLabel", label: "Secondary button label" },
+      { key: "heroSecondaryHref", label: "Secondary button link" },
+      { key: "heroImage", label: "Hero image", type: "image", span: 2, help: "Upload from device or paste a URL" },
+      { key: "heroProductId", label: "Featured product", type: "product", span: 2 },
+    ],
+  },
+  {
+    id: "trust",
+    label: "Trust strip",
+    title: "The four quiet promises.",
+    description:
+      "The thin strip under the hero. Clear a title and copy to hide that item.",
+    fields: [
+      { key: "trust1Title", label: "Promise 1 — title" },
+      { key: "trust1Copy", label: "Promise 1 — copy" },
+      { key: "trust2Title", label: "Promise 2 — title" },
+      { key: "trust2Copy", label: "Promise 2 — copy" },
+      { key: "trust3Title", label: "Promise 3 — title" },
+      { key: "trust3Copy", label: "Promise 3 — copy" },
+      { key: "trust4Title", label: "Promise 4 — title" },
+      { key: "trust4Copy", label: "Promise 4 — copy" },
+    ],
+  },
+  {
+    id: "collection",
+    label: "Collection",
+    title: "The edit section.",
+    description: "Heading block above the four featured compositions.",
+    fields: [
+      { key: "collectionEyebrow", label: "Eyebrow" },
+      { key: "collectionTitle", label: "Heading" },
+      { key: "collectionDescription", label: "Description", type: "textarea", span: 2 },
+    ],
+  },
+  {
+    id: "story",
+    label: "Story",
+    title: "A little more than a bottle.",
+    description: "The image-and-copy panel that tells the brand story.",
+    fields: [
+      { key: "storyEyebrow", label: "Eyebrow" },
+      { key: "storyBadge", label: "Image badge" },
+      { key: "storyTitle", label: "Heading", span: 2 },
+      { key: "storyBody", label: "Body copy", type: "textarea", span: 2 },
+      { key: "storyImage", label: "Story image", type: "image", span: 2 },
+    ],
+  },
+  {
+    id: "categories",
+    label: "Families",
+    title: "Shop by feeling.",
+    description: "Heading for the fragrance-family grid (built from live products).",
+    fields: [
+      { key: "categoriesEyebrow", label: "Eyebrow" },
+      { key: "categoriesTitle", label: "Heading" },
+      { key: "categoriesDescription", label: "Description", type: "textarea", span: 2 },
+    ],
+  },
+  {
+    id: "finder",
+    label: "Scent index",
+    title: "The three-step finder.",
+    description:
+      "Heading block for the interactive scent matcher that recommends a composition.",
+    fields: [
+      { key: "finderEyebrow", label: "Eyebrow" },
+      { key: "finderTitle", label: "Heading", span: 2 },
+      { key: "finderDescription", label: "Description", type: "textarea", span: 2 },
+    ],
+  },
+  {
+    id: "more",
+    label: "More to explore",
+    title: "The second product row.",
+    description: "Heading for the extra three compositions.",
+    fields: [
+      { key: "moreEyebrow", label: "Eyebrow" },
+      { key: "moreTitle", label: "Heading" },
+    ],
+  },
+  {
+    id: "why",
+    label: "Why UKIZ-BD",
+    title: "The three reasons.",
+    description: "Heading plus three numbered cards near the bottom of the page.",
+    fields: [
+      { key: "whyEyebrow", label: "Eyebrow" },
+      { key: "whyTitle", label: "Heading" },
+      { key: "whyBody", label: "Intro copy", type: "textarea", span: 2 },
+      { key: "why1Title", label: "Card 1 — title" },
+      { key: "why1Copy", label: "Card 1 — copy", type: "textarea" },
+      { key: "why2Title", label: "Card 2 — title" },
+      { key: "why2Copy", label: "Card 2 — copy", type: "textarea" },
+      { key: "why3Title", label: "Card 3 — title" },
+      { key: "why3Copy", label: "Card 3 — copy", type: "textarea" },
+    ],
+  },
+  {
+    id: "cta",
+    label: "Closing CTA",
+    title: "The last invitation.",
+    description: "The gold panel that closes the homepage.",
+    fields: [
+      { key: "ctaEyebrow", label: "Eyebrow" },
+      { key: "ctaTitle", label: "Heading", span: 2 },
+      { key: "ctaBody", label: "Body copy", type: "textarea", span: 2 },
+      { key: "ctaLabel", label: "Button label" },
+      { key: "ctaHref", label: "Button link", help: "/contact or /collection" },
+    ],
+  },
+  {
+    id: "footer",
+    label: "Footer",
+    title: "The quiet sign-off.",
+    description: "Tagline and the small line at the very bottom.",
+    fields: [
+      { key: "footerTagline", label: "Footer tagline", type: "textarea", span: 2 },
+      { key: "footerNote", label: "Bottom line", span: 2 },
+    ],
+  },
+  {
+    id: "popup",
+    label: "Discount popup",
+    title: "The welcome offer.",
+    description:
+      "A one-time popup that appears on the homepage after a short delay. It shows once per browser session. Create the same code under Coupons so checkout accepts it.",
+    fields: [
+      { key: "popupEnabled", label: "Show the popup", type: "toggle", span: 2 },
+      { key: "popupTitle", label: "Heading", span: 2 },
+      { key: "popupMessage", label: "Message", type: "textarea", span: 2 },
+      { key: "popupCode", label: "Discount code", help: "Copied when the customer taps it" },
+      { key: "popupCtaLabel", label: "Button label" },
+      { key: "popupDelaySeconds", label: "Delay (seconds)", type: "number", help: "0–60" },
+    ],
+  },
+];
+
+function ContentFieldInput({
+  field,
+  value,
+  products,
+  onChange,
+}: {
+  field: ContentField;
+  value: string;
+  products: Array<{ id: number; name: string; brand: string }>;
+  onChange: (value: string) => void;
+}) {
+  const inputCls =
+    "w-full rounded-lg border border-black/15 bg-white px-3 py-2.5 text-sm font-normal normal-case tracking-normal outline-none transition-colors focus:border-[#a4824e]";
+  const type = field.type ?? "text";
+
+  if (type === "toggle") {
+    const on = value === "yes";
+    return (
+      <div className="flex items-center justify-between gap-4 rounded-xl border border-black/10 bg-[#f8f6f0] px-4 py-3">
+        <div>
+          <div className="text-xs font-bold uppercase tracking-[.12em]">
+            {field.label}
+          </div>
+          <div className="mt-1 text-xs font-normal normal-case tracking-normal text-[#777269]">
+            {on ? "Live on the homepage" : "Hidden"}
+          </div>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-label={field.label}
+          onClick={() => onChange(on ? "no" : "yes")}
+          className={`flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors ${on ? "bg-[#1a1a18]" : "bg-black/15"}`}
+        >
+          <span
+            className={`h-5 w-5 rounded-full bg-white shadow transition-transform ${on ? "translate-x-5" : ""}`}
+          />
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <label
+      className={`grid gap-2 text-xs font-bold uppercase tracking-[.12em] ${field.span === 2 ? "md:col-span-2" : ""}`}
+    >
+      {field.label}
+      {type === "textarea" ? (
+        <textarea
+          rows={3}
+          value={value}
+          onChange={event => onChange(event.target.value)}
+          className={`${inputCls} resize-y leading-relaxed`}
+        />
+      ) : type === "image" ? (
+        <ImagePicker value={value} onChange={onChange} />
+      ) : type === "product" ? (
+        <select
+          value={value}
+          onChange={event => onChange(event.target.value)}
+          className={inputCls}
+        >
+          <option value="">First product in the catalogue</option>
+          {products.map(product => (
+            <option key={product.id} value={String(product.id)}>
+              {product.name} · {product.brand}
+            </option>
+          ))}
+        </select>
+      ) : type === "number" ? (
+        <input
+          type="number"
+          min={0}
+          max={60}
+          value={value}
+          onChange={event => onChange(event.target.value)}
+          className={inputCls}
+        />
+      ) : (
+        <input
+          value={value}
+          onChange={event => onChange(event.target.value)}
+          className={inputCls}
+        />
+      )}
+      {field.help ? (
+        <span className="text-xs font-normal normal-case tracking-normal text-[#918a7f]">
+          {field.help}
+        </span>
+      ) : null}
+    </label>
+  );
+}
+
+function WebsiteSection() {
+  const utils = trpc.useUtils();
+  const data = trpc.admin.settings.get.useQuery();
+  const productsQuery = trpc.products.list.useQuery();
+  const [tab, setTab] = useState(websiteGroups[0].id);
+  const [form, setForm] = useState<SiteContent>({ ...SITE_CONTENT_DEFAULTS });
+  const [dirty, setDirty] = useState(false);
+
+  useEffect(() => {
+    if (data.data && !dirty) setForm(siteContentFromSettings(data.data));
+  }, [data.data, dirty]);
+
+  const save = trpc.admin.settings.saveContent.useMutation({
+    onSuccess: async result => {
+      setDirty(false);
+      toast.success(
+        `Homepage published — ${result.saved} fields are live now.`
+      );
+      await utils.settings.public.invalidate();
+      await data.refetch();
+    },
+    onError: error =>
+      toast.error(error.message || "Could not publish the homepage."),
+  });
+
+  const setField = (key: SiteContentKey, value: string) => {
+    setDirty(true);
+    setForm(current => ({ ...current, [key]: value }));
+  };
+
+  const activeGroup =
+    websiteGroups.find(group => group.id === tab) ?? websiteGroups[0];
+  const products = productsQuery.data ?? [];
+
+  return (
+    <>
+      <div className="sticky top-16 z-20 -mt-2 mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-black/10 bg-[#f3f0e9]/95 px-4 py-3 backdrop-blur">
+        <div className="flex flex-wrap items-center gap-3">
+          <span
+            className={`inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[.12em] ${dirty ? "bg-[#f2ddcf] text-[#9c614b]" : "bg-[#dce8d6] text-[#54724c]"}`}
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${dirty ? "bg-[#9c614b]" : "bg-[#54724c]"}`}
+            />
+            {dirty ? "Unsaved changes" : "All changes live"}
+          </span>
+          <span className="text-xs text-[#918a7f]">
+            {activeGroup.title}
+          </span>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <a
+            href="/"
+            target="_blank"
+            rel="noreferrer"
+            className="secondary-button py-2"
+          >
+            <Eye size={13} /> Preview
+          </a>
+          <button
+            onClick={() => {
+              setForm({ ...SITE_CONTENT_DEFAULTS });
+              setDirty(true);
+            }}
+            disabled={save.isPending}
+            className="secondary-button py-2 disabled:opacity-50"
+          >
+            <RotateCcw size={13} /> Reset
+          </button>
+          <button
+            onClick={() => save.mutate({ content: form })}
+            disabled={save.isPending || !dirty}
+            className="primary-button dark py-2 disabled:opacity-50"
+          >
+            {save.isPending ? "Publishing..." : "Publish changes"}
+          </button>
+        </div>
+      </div>
+
+      <div className="mb-6 flex gap-2 overflow-x-auto pb-1 scroll-hide">
+        {websiteGroups.map(group => (
+          <button
+            key={group.id}
+            onClick={() => setTab(group.id)}
+            className={`whitespace-nowrap rounded-full border px-4 py-2 text-xs font-bold uppercase tracking-[.11em] transition-colors ${
+              tab === group.id
+                ? "border-[#1a1a18] bg-[#1a1a18] text-[#f5f0e6]"
+                : "border-black/15 bg-white/60 text-[#777269] hover:border-black/40"
+            }`}
+          >
+            {group.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "hero" && (
+        <div className="mb-6 overflow-hidden rounded-2xl bg-[#1a1a18] p-6 text-[#f5f0e6] md:p-8">
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-[10px] font-bold uppercase tracking-[.18em] text-white/40">
+              Live preview / hero
+            </span>
+            <span className="rounded-full border border-white/15 px-2.5 py-1 text-[10px] uppercase tracking-[.12em] text-white/40">
+              {productsQuery.isLoading ? "Loading" : `${products.length} products`}
+            </span>
+          </div>
+          <div className="mt-5 max-w-xl">
+            <div className="eyebrow text-[#c7a970]">
+              {form.heroEyebrow || "Eyebrow"}
+            </div>
+            <div className="display mt-3 text-3xl leading-tight md:text-4xl">
+              {form.heroTitle || "Your headline"}
+              {form.heroTitleAccent ? (
+                <>
+                  {" "}
+                  <em className="text-[#c7a970]">{form.heroTitleAccent}</em>
+                </>
+              ) : null}
+            </div>
+            {form.heroSubtitle ? (
+              <p className="mt-3 max-w-md text-sm leading-relaxed text-white/55">
+                {form.heroSubtitle}
+              </p>
+            ) : null}
+            <div className="mt-5 flex flex-wrap gap-2">
+              <span className="rounded-full bg-[#c7a970] px-4 py-2 text-[10px] font-bold uppercase tracking-[.12em] text-[#151515]">
+                {form.heroPrimaryLabel || "Primary"}
+              </span>
+              {form.heroSecondaryLabel ? (
+                <span className="rounded-full border border-white/25 px-4 py-2 text-[10px] font-bold uppercase tracking-[.12em] text-white/80">
+                  {form.heroSecondaryLabel}
+                </span>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === "popup" && (
+        <div className="mb-6 rounded-2xl border border-[#a4824e]/30 bg-[#e9e1d2] p-5">
+          <div className="eyebrow mb-2">How it behaves</div>
+          <p className="text-sm leading-relaxed text-[#625d55]">
+            When enabled, the popup opens once per browser session after{" "}
+            {Math.min(60, Math.max(0, Number(form.popupDelaySeconds) || 0))}{" "}
+            seconds and stops shoppers to share the code. Closing it or clicking
+            the button counts as dismissed until the tab is closed.
+          </p>
+        </div>
+      )}
+
+      <section className="rounded-2xl border border-black/10 bg-white p-5 md:p-7">
+        <div className="mb-6 border-b border-black/10 pb-5">
+          <div className="eyebrow">{activeGroup.label}</div>
+          <h2 className="mt-2 font-serif text-2xl">{activeGroup.title}</h2>
+          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[#777269]">
+            {activeGroup.description}
+          </p>
+        </div>
+        <div className="grid gap-5 md:grid-cols-2">
+          {activeGroup.fields.map(field => (
+            <ContentFieldInput
+              key={field.key}
+              field={field}
+              value={form[field.key]}
+              products={products}
+              onChange={value => setField(field.key, value)}
+            />
+          ))}
+        </div>
+      </section>
+
+      <p className="mt-5 text-xs leading-relaxed text-[#918a7f]">
+        Announcement strip, merchant number, support details and the free-delivery
+        threshold live under <span className="font-semibold">Settings</span>.
+        Every save is published to the live homepage immediately.
+      </p>
+    </>
+  );
+}
+
 function AdminDashboard() {
   const [location, setLocation] = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -1135,6 +1655,21 @@ function AdminDashboard() {
       setUpdatingOrderId(null);
     },
   });
+  const verifyPayment = trpc.admin.verifyPayment.useMutation({
+    onSuccess: async data => {
+      toast.success(
+        data.status === "Cancelled"
+          ? "Advance payment rejected — order cancelled and stock released."
+          : "Advance payment confirmed — order is now confirmed."
+      );
+      setUpdatingOrderId(null);
+      await ordersQuery.refetch();
+    },
+    onError: error => {
+      toast.error(error.message || "Could not verify the advance payment.");
+      setUpdatingOrderId(null);
+    },
+  });
   const filteredOrders = liveOrders.filter(order => {
     const t = new Date(order.createdAt).getTime();
     if (exportFrom && t < new Date(`${exportFrom}T00:00:00`).getTime())
@@ -1391,6 +1926,7 @@ function AdminDashboard() {
     "/admin/products": "products catalogue items stock price add edit inventory",
     "/admin/orders": "orders delivery shipping status pending queue export invoice",
     "/admin/customers": "customers users accounts people buyers",
+    "/admin/website": "website homepage content hero sections popup discount announcement footer copy design",
     "/admin/coupons": "coupons discounts promo voucher offer",
     "/admin/settings": "settings config announcement bkash nagad merchant support email delivery threshold database",
   };
@@ -1513,18 +2049,27 @@ function AdminDashboard() {
           Workspace
         </div>
         <nav className="mt-4 grid flex-1 gap-1 overflow-y-auto pb-2">
-          {menu.map(({ label, path, icon: Icon }) => (
-            <button
-              key={path}
-              onClick={() => goTab(path)}
-              className={`flex items-center gap-3 rounded-xl px-3 py-3 text-left text-sm transition-colors ${current.path === path ? "bg-[#c7a970] text-[#151515]" : "text-white/60 hover:bg-white/10 hover:text-white"}`}
-            >
-              <Icon size={16} />
-              <span>{label}</span>
-              {current.path === path && (
-                <ChevronRight size={14} className="ml-auto" />
-              )}
-            </button>
+          {(["Commerce", "Content", "System"] as const).map(group => (
+            <Fragment key={group}>
+              <div className="px-3 pb-1 pt-4 text-[9px] font-bold uppercase tracking-[.18em] text-white/25">
+                {group}
+              </div>
+              {menu
+                .filter(item => item.group === group)
+                .map(({ label, path, icon: Icon }) => (
+                  <button
+                    key={path}
+                    onClick={() => goTab(path)}
+                    className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors ${current.path === path ? "bg-[#c7a970] text-[#151515]" : "text-white/60 hover:bg-white/10 hover:text-white"}`}
+                  >
+                    <Icon size={16} />
+                    <span>{label}</span>
+                    {current.path === path && (
+                      <ChevronRight size={14} className="ml-auto" />
+                    )}
+                  </button>
+                ))}
+            </Fragment>
           ))}
         </nav>
         <div className="relative border-t border-white/10 pt-4">
@@ -1575,6 +2120,14 @@ function AdminDashboard() {
               )}
             </div>
           )}
+          <a
+            href="/"
+            target="_blank"
+            rel="noreferrer"
+            className="mb-1 flex w-full items-center gap-3 rounded-xl border border-white/10 px-3 py-2.5 text-sm text-white/60 transition-colors hover:border-white/25 hover:text-white"
+          >
+            <ExternalLink size={16} /> View storefront
+          </a>
           <button
             onClick={() => logout.mutate()}
             className="mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm text-white/60 hover:bg-white/10"
@@ -1734,15 +2287,16 @@ function AdminDashboard() {
         <main className="p-5 md:p-8">
           <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div>
-              <div className="eyebrow mb-2">{dayGreeting}, Arafat</div>
-              <h1 className="display text-4xl md:text-5xl">
-                {current.path === "/admin"
-                  ? "The business at a glance."
-                  : current.label}
-              </h1>
+              <div className="eyebrow mb-2">
+                Workspace / {current.label} · {dayGreeting}
+              </div>
+              <h1 className="display text-4xl md:text-5xl">{current.title}</h1>
+              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#777269]">
+                {current.description}
+              </p>
             </div>
-            {current.path === "/admin" && (
-              <div className="flex gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {current.path === "/admin" && (
                 <select
                   value={range}
                   onChange={event => setRange(event.target.value)}
@@ -1752,8 +2306,16 @@ function AdminDashboard() {
                   <option>This month</option>
                   <option>Last 7 days</option>
                 </select>
-              </div>
-            )}
+              )}
+              <a
+                href="/"
+                target="_blank"
+                rel="noreferrer"
+                className="secondary-button py-2"
+              >
+                <ExternalLink size={13} /> View site
+              </a>
+            </div>
           </div>
           {current.path === "/admin" ? (
             <>
@@ -2012,23 +2574,25 @@ function AdminDashboard() {
             </>
           ) : (
             <section className="rounded-2xl border border-black/10 bg-[#f8f6f0] p-5 md:p-6">
-              <div className="mb-5 flex flex-col justify-between gap-4 md:flex-row md:items-center">
-                <div>
-                  <div className="eyebrow">{current.label} / management</div>
-                  <div className="mt-2 text-xl font-semibold">
-                    Search, review and update your {current.label.toLowerCase()}
-                    .
+              {current.path !== "/admin/website" && (
+                <div className="mb-5 flex flex-col justify-between gap-4 md:flex-row md:items-center">
+                  <div>
+                    <div className="eyebrow">{current.label} / management</div>
+                    <div className="mt-2 text-xl font-semibold">
+                      Search, review and update your{" "}
+                      {current.label.toLowerCase()}.
+                    </div>
                   </div>
+                  {current.path === "/admin/products" && (
+                    <button
+                      onClick={() => setIsAdding(true)}
+                      className="primary-button dark py-2"
+                    >
+                      + Add new
+                    </button>
+                  )}
                 </div>
-                {current.path === "/admin/products" && (
-                  <button
-                    onClick={() => setIsAdding(true)}
-                    className="primary-button dark py-2"
-                  >
-                    + Add new
-                  </button>
-                )}
-              </div>
+              )}
               {isAdding && current.path === "/admin/products" ? (
                 <div className="mb-6 rounded-2xl border border-black/10 bg-white p-6 md:p-8">
                   <h3 className="text-xl font-bold">Add New Product</h3>
@@ -3010,8 +3574,10 @@ function AdminDashboard() {
                                   </div>
                                   <div className="mt-1.5 text-sm font-semibold">
                                     {order.paymentMethod === "online"
-                                      ? "bKash / Nagad"
-                                      : "Cash on Delivery"}
+                                      ? "bKash / Nagad (full payment)"
+                                      : order.delivery > 0
+                                        ? "Advance delivery charge + COD"
+                                        : "Cash on Delivery"}
                                   </div>
                                   <div className="mt-0.5 text-xs text-[#918a7f]">
                                     {(
@@ -3027,12 +3593,54 @@ function AdminDashboard() {
                                     Paid ৳{paid.toLocaleString("en-BD")} · Due ৳
                                     {due.toLocaleString("en-BD")}
                                   </div>
-                                  <div className={`mt-1 text-xs font-semibold ${order.paymentStatus === "paid" ? "text-[#54724c]" : order.paymentStatus === "failed" || order.paymentStatus === "cancelled" ? "text-red-600" : "text-[#9c614b]"}`}>
-                                    Payment: {order.paymentStatus ?? "unpaid"}{order.paymentProvider ? ` · ${order.paymentProvider}` : ""}
+                                  <div className={`mt-1 text-xs font-semibold ${order.paymentStatus === "paid" || order.paymentStatus === "advance_paid" ? "text-[#54724c]" : order.paymentStatus === "failed" || order.paymentStatus === "cancelled" ? "text-red-600" : "text-[#9c614b]"}`}>
+                                    Payment: {paymentStatusLabel(order.paymentStatus)}{order.paymentProvider ? ` · ${order.paymentProvider}` : ""}
                                   </div>
+                                  {order.senderNumber ? (
+                                    <div className="mt-0.5 text-xs text-[#918a7f]">
+                                      From {order.senderNumber}
+                                    </div>
+                                  ) : null}
                                   {order.trxId ? (
                                     <div className="mt-0.5 text-xs text-[#918a7f]">
                                       Trx {order.trxId}
+                                    </div>
+                                  ) : null}
+                                  {order.paymentStatus === "verifying" ? (
+                                    <div className="mt-2 rounded-xl border border-[#a4824e]/40 bg-[#a4824e]/10 p-3">
+                                      <div className="text-[11px] font-bold uppercase tracking-[.1em] text-[#8e7650]">
+                                        Advance ৳
+                                        {order.delivery.toLocaleString("en-BD")}{" "}
+                                        awaiting verification
+                                      </div>
+                                      <div className="mt-2 flex flex-wrap gap-2">
+                                        <button
+                                          onClick={() => {
+                                            setUpdatingOrderId(order.id);
+                                            verifyPayment.mutate({
+                                              id: order.id,
+                                              action: "confirm",
+                                            });
+                                          }}
+                                          disabled={verifyPayment.isPending}
+                                          className="rounded-full bg-[#1a1a18] px-3 py-1.5 text-[11px] font-bold uppercase tracking-[.1em] text-white disabled:opacity-50"
+                                        >
+                                          Confirm advance
+                                        </button>
+                                        <button
+                                          onClick={() => {
+                                            setUpdatingOrderId(order.id);
+                                            verifyPayment.mutate({
+                                              id: order.id,
+                                              action: "reject",
+                                            });
+                                          }}
+                                          disabled={verifyPayment.isPending}
+                                          className="rounded-full border border-red-300 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[.1em] text-red-600 disabled:opacity-50"
+                                        >
+                                          Reject
+                                        </button>
+                                      </div>
                                     </div>
                                   ) : null}
                                 </div>
@@ -3219,6 +3827,8 @@ function AdminDashboard() {
                     </div>
                   )}
                 </>
+              ) : current.path === "/admin/website" ? (
+                <WebsiteSection />
               ) : current.path === "/admin/coupons" ? (
                 <CouponsSection />
               ) : (

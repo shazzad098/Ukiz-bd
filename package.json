@@ -12,6 +12,7 @@
     "lint": "eslint . --max-warnings=50",
     "format": "prettier --write .",
     "test": "vitest run",
+    "auth:check": "node scripts/google-auth-check.mjs",
     "validate": "pnpm run typecheck && pnpm run lint && pnpm run test",
     "db:push": "drizzle-kit generate && drizzle-kit migrate"
   },

@@ -181,13 +181,9 @@ async function startServer() {
       createContext,
     })
   );
-  // development mode uses Vite, production mode uses static files
-  if (process.env.NODE_ENV === "development") {
-    await setupVite(app, server);
-  } else {
-    serveStatic(app);
-  }
-
+  // Resolve the port before wiring Vite: the HMR client must be told the real
+  // port, otherwise it dials Vite's default 5173 and the browser cannot
+  // reconnect after a dev-server restart.
   const preferredPort = Number.parseInt(process.env.PORT || "3000", 10);
   if (!Number.isInteger(preferredPort) || preferredPort < 1024 || preferredPort > 65535) {
     throw new Error("[Server] PORT must be an integer between 1024 and 65535.");
@@ -196,6 +192,13 @@ async function startServer() {
 
   if (port !== preferredPort) {
     console.log(`Port ${preferredPort} is busy, using port ${port} instead`);
+  }
+
+  // development mode uses Vite, production mode uses static files
+  if (process.env.NODE_ENV === "development") {
+    await setupVite(app, server, port);
+  } else {
+    serveStatic(app);
   }
 
   server.listen(port, () => {

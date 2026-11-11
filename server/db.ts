@@ -606,6 +606,20 @@ export async function listOrdersByCustomer(customerId: number): Promise<Order[]>
   return [...rows].reverse();
 }
 
+/**
+ * A manual bKash / Nagad TrxID identifies exactly one transfer, so the same ID
+ * must never unlock two orders. Returns true when another order already
+ * carries it.
+ */
+export async function orderExistsWithTrxId(trxId: string): Promise<boolean> {
+  const normalized = trxId.trim().toUpperCase();
+  if (!normalized) return false;
+  const db = await getDb();
+  if (!db) return inMemoryOrders.some(o => (o.trxId ?? "").trim().toUpperCase() === normalized);
+  const rows = await db.select({ id: orders.id }).from(orders).where(eq(orders.trxId, normalized)).limit(1);
+  return rows.length > 0;
+}
+
 export async function updateOrderStatus(id: number, status: string): Promise<void> {
   const db = await getDb();
   if (!db) {

@@ -22,9 +22,54 @@ pnpm dev               # http://localhost:3000
 | `SUPABASE_URL` / `SUPABASE_SERVICE_KEY` | no | Product image uploads. Without them image URLs still work, uploads fail with a clear error. |
 | `PORT` | no | Default 3000. |
 | `PUBLIC_APP_URL` | bKash only | Public HTTPS origin used for bKash callback URLs. |
-| `BKASH_BASE_URL` + `BKASH_USERNAME` + `BKASH_PASSWORD` + `BKASH_APP_KEY` + `BKASH_APP_SECRET` | optional | Enables verified bKash Tokenized Checkout. Leave all blank to offer COD only; never use manual Send Money as a paid status. |
+| `BKASH_BASE_URL` + `BKASH_USERNAME` + `BKASH_PASSWORD` + `BKASH_APP_KEY` + `BKASH_APP_SECRET` | optional | Enables verified bKash Tokenized Checkout. Leave all blank to use the manual advance-delivery-charge flow (customer Send Money + staff confirmation); a manual transfer is never auto-marked `paid`. |
 
 Production fails fast: missing `JWT_SECRET` or admin credentials → process exits instead of serving with forgeable sessions.
+
+## Google customer sign-in
+
+Customers sign in with Google through Supabase Auth. The app itself is already wired
+(`/signin` → `GoogleSignInButton` → Supabase PKCE → `/auth/callback` → `customer.googleLogin`),
+so only project configuration is needed. Run the checker at any point:
+
+```bash
+npm run auth:check
+```
+
+**1. Create a Google OAuth client** (Google Cloud Console → APIs & Services → Credentials →
+Create credentials → OAuth client ID → Web application):
+
+- Authorized JavaScript origin: `http://localhost:3000` (and `https://ukizbd.com` for production)
+- Authorized redirect URI: `https://crefwgkspebqakhfcofw.supabase.co/auth/v1/callback`
+
+**2. Paste it into Supabase** → Authentication → Providers → Google → enable, then fill in the
+Client ID and Client Secret from step 1.
+
+**3. Allow the callback URLs** → Authentication → URL Configuration:
+
+- Site URL: `http://localhost:3000` (production: `https://ukizbd.com`)
+- Redirect URLs: `http://localhost:3000/auth/callback`, `https://ukizbd.com/auth/callback`
+
+**4. Add the public anon key** to `.env` — Supabase Dashboard → Project Settings → API keys →
+`anon` / `publishable`. The same value goes in both places:
+
+```bash
+SUPABASE_ANON_KEY=...
+VITE_SUPABASE_URL=https://<project-ref>.supabase.co
+VITE_SUPABASE_ANON_KEY=...
+```
+
+The anon key is public by design (Row Level Security protects the data). Never put
+`SUPABASE_SERVICE_KEY` in a `VITE_` variable — that one bypasses RLS.
+
+**5. Restart the dev server** (Vite reads `.env` only at startup) and re-run `npm run auth:check`.
+When every line is green, the button appears on `/signin` and `/signup`; without the keys the
+button is hidden instead of failing.
+
+How an existing password account connects: signing in with Google using the **same email** links
+the Google identity to that customer row (`customers.supabaseUserId`), but only when the visitor is
+already signed in with the password on that session — otherwise they are asked to sign in with the
+password first. That prevents account takeover by email collision.
 
 ## Scripts
 
@@ -36,6 +81,7 @@ Production fails fast: missing `JWT_SECRET` or admin credentials → process exi
 | `pnpm lint` | ESLint (incl. react-hooks) |
 | `pnpm test` | Vitest (auth, CSRF, rate-limit, order pricing and inventory) |
 | `pnpm db:push` | Drizzle generate + migrate |
+| `npm run auth:check` | Verify Google sign-in env + Supabase provider setup |
 
 Package manager is **pnpm** (`packageManager` field). Do not commit `package-lock.json`.
 
@@ -56,6 +102,8 @@ Security notes: order prices are recomputed server-side from the catalogue (`res
 
 - Login: `/admin/login` with `ADMIN_LOGIN_ID` + password.
 - Orders support pagination: `admin.orders({ limit, offset })` (default 100).
+- Advance payment: every order must clear at least the delivery charge before it is confirmed. With bKash Tokenized Checkout configured, the customer pays the full amount on the hosted page and the callback confirms the order automatically. Otherwise the customer sends the delivery charge by bKash/Nagad **Send Money**, submits the sender number + TrxID at checkout, and the order stays `Pending` with `paymentStatus = "verifying"` until staff press **Confirm advance** on `/admin/orders` (`admin.verifyPayment`), which sets `paidAmount` to the delivery charge and moves the order to `Processing`. **Reject** cancels the order and releases the reserved stock. Free-delivery orders (subtotal above the threshold) need no advance and are confirmed immediately.
+- Website editor: `/admin/website` edits every homepage string — hero (eyebrow, headline, buttons, image, featured product), trust strip, collection / story / family / finder / “why” / closing CTA / footer copy — plus the welcome discount popup (enable, title, message, code, delay). Values live in `store_settings` and are published immediately via `settings.public`; `admin.settings.saveContent` only persists keys declared in `shared/siteContent.ts`. The popup opens once per browser session after the configured delay.
 - Inbox: `/admin/contacts` stores contact messages durably and lets staff mark them new, read or resolved.
 - Online payment: configure bKash Tokenized Checkout to enable `/api/payments/bkash/callback` and the signed `/api/payments/bkash/webhook`; the app verifies status, amount and currency server-side before marking an order paid.
 - City is stored appended to the order address (`"address, city"`).

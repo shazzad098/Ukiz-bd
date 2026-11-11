@@ -15,8 +15,9 @@ import {
 import { z } from "zod";
 
 import { createCustomer, getCustomerByEmail, getCustomerById, getCustomerBySupabaseUserId, linkCustomerSupabaseUserId, listCustomers, touchCustomerSignin } from "./db";
-import { checkCoupon, checkDatabase, createAnalyticsEvent, createContact, createCoupon, createOrderWithInventory, createPayment, deleteCoupon, getAnalyticsSummary, getStoreSettings, listContacts, listCoupons, listOrders, listOrdersByCustomer, parseOrderItems, setStoreSetting, updateContactStatus, updateCoupon, updateOrderPayment, updateOrderStatus } from "./db";
-import { deliveryFeeFor } from "../shared/order";
+import { checkCoupon, checkDatabase, createAnalyticsEvent, createContact, createCoupon, createOrderWithInventory, createPayment, deleteCoupon, getAnalyticsSummary, getOrderById, getStoreSettings, listContacts, listCoupons, listOrders, listOrdersByCustomer, orderExistsWithTrxId, parseOrderItems, setStoreSetting, updateContactStatus, updateCoupon, updateOrderPayment, updateOrderStatus } from "./db";
+import { advanceDueFor, deliveryFeeFor } from "../shared/order";
+import { SITE_CONTENT_KEYS } from "../shared/siteContent";
 import { ORDER_STATUSES } from "../drizzle/schema";
 import { uploadProductImage } from "./supabaseStorage";
 import { listProducts, createProduct, deleteProduct, updateProduct } from "./db";
@@ -286,8 +287,56 @@ export const appRouter = router({
     updateOrderStatus: adminSessionProcedure
       .input(z.object({ id: z.number(), status: z.enum(ORDER_STATUSES) }))
       .mutation(async ({ input }) => {
+        // An order may not move forward until its advance payment has been
+        // verified — the manual status dropdown must not bypass that rule.
+        const order = await getOrderById(input.id);
+        if (!order) throw new TRPCError({ code: "NOT_FOUND", message: "Order not found." });
+        if (
+          (order.paymentStatus === "verifying" || order.paymentStatus === "initiated") &&
+          input.status !== "Pending" &&
+          input.status !== "Cancelled"
+        ) {
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message: "Confirm the advance payment before moving this order forward.",
+          });
+        }
         await updateOrderStatus(input.id, input.status);
         return { success: true };
+      }),
+    /**
+     * Advance-payment check. An order is only confirmed once the delivery
+     * charge has actually been received, so a human confirms (or rejects) the
+     * bKash / Nagad transfer the customer submitted at checkout.
+     */
+    verifyPayment: adminSessionProcedure
+      .input(z.object({ id: z.number(), action: z.enum(["confirm", "reject"]) }))
+      .mutation(async ({ input }) => {
+        const order = await getOrderById(input.id);
+        if (!order) throw new TRPCError({ code: "NOT_FOUND", message: "Order not found." });
+        if (order.paymentStatus === "paid") {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "This order is already paid in full." });
+        }
+        if (input.action === "reject") {
+          // Cancelling also releases the reserved stock (and writes the audit
+          // event) — do that before recording the failed payment.
+          await updateOrderStatus(order.id, "Cancelled");
+          await updateOrderPayment(order.id, {
+            paymentStatus: "failed",
+            paidAmount: 0,
+          });
+          return { success: true, status: "Cancelled" as const };
+        }
+        if (order.paymentStatus !== "verifying") {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "No advance payment is waiting for verification." });
+        }
+        const advance = advanceDueFor(order.delivery);
+        await updateOrderPayment(order.id, {
+          paymentStatus: advance >= order.total ? "paid" : "advance_paid",
+          paidAmount: advance,
+          status: "Processing",
+        });
+        return { success: true, status: "Processing" as const };
       }),
     analytics: adminSessionProcedure.query(() => getAnalyticsSummary()),
     contacts: router({
@@ -390,6 +439,36 @@ export const appRouter = router({
             setStoreSetting("freeThreshold", String(input.freeThreshold)),
           ]);
           return { success: true };
+        }),
+      /**
+       * Homepage copy. Accepts the whole content map and persists only known
+       * keys, so the public page never renders arbitrary settings values.
+       */
+      saveContent: adminSessionProcedure
+        .input(z.object({ content: z.record(z.string(), z.string().max(4000)) }))
+        .mutation(async ({ input }) => {
+          const allowed = new Set<string>(SITE_CONTENT_KEYS);
+          const entries = Object.entries(input.content).filter(([key]) =>
+            allowed.has(key)
+          );
+          if (entries.length === 0) {
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message: "Nothing to save.",
+            });
+          }
+          await Promise.all(
+            entries.map(([key, raw]) => {
+              const value =
+                key === "popupDelaySeconds"
+                  ? String(
+                      Math.min(60, Math.max(0, Number(raw) || 0))
+                    )
+                  : raw;
+              return setStoreSetting(key, value);
+            })
+          );
+          return { success: true, saved: entries.length };
         }),
     }),
   }),
@@ -603,7 +682,6 @@ export const appRouter = router({
         address: z.string().trim().min(1, "Address is required").max(500, "Address is too long."),
         zone: z.enum(["inside", "near", "outside"]),
         paymentMethod: z.enum(["cod", "online"]),
-        paymentChoice: z.enum(["full", "advance"]).optional(),
         senderNumber: z.string().trim().max(32).optional(),
         trxId: z.string().trim().max(64).optional(),
         couponCode: z.string().trim().max(32).optional(),
@@ -626,14 +704,39 @@ export const appRouter = router({
         const threshold = Number(settings.freeThreshold) || 3000;
         const delivery = deliveryFeeFor(input.zone, subtotal - discount, threshold);
         const total = subtotal - discount + delivery;
+        // The delivery charge must be received before an order is confirmed.
+        const advanceDue = advanceDueFor(delivery);
         const paidAmount = 0;
         let paymentStatus = "unpaid";
+        let senderNumber: string | null = null;
+        let trxId: string | null = null;
         if (input.paymentMethod === "online") {
           if (!isBkashConfigured()) {
-            throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Online payment is not configured yet. Please choose Cash on Delivery." });
+            throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Online payment is not configured yet. Please pay the delivery charge in advance instead." });
           }
           paymentStatus = "initiated";
+        } else if (advanceDue > 0) {
+          // Manual bKash / Nagad Send Money: the customer pays the delivery
+          // charge first and submits the proof. The order stays Pending (not
+          // confirmed) until an admin verifies the transfer.
+          const sender = input.senderNumber?.trim() ?? "";
+          const trx = (input.trxId?.trim() ?? "").toUpperCase();
+          if (!/^01\d{9}$/.test(sender)) {
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Enter the 11-digit bKash / Nagad number you sent the delivery charge from." });
+          }
+          if (trx.length < 6) {
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Enter the TrxID of your delivery charge payment." });
+          }
+          if (await orderExistsWithTrxId(trx)) {
+            throw new TRPCError({ code: "CONFLICT", message: "This TrxID has already been used for another order." });
+          }
+          senderNumber = sender;
+          trxId = trx;
+          paymentStatus = "verifying";
         }
+        // Nothing due in advance (free delivery / full online payment) means the
+        // order can move straight ahead.
+        const confirmedImmediately = input.paymentMethod === "cod" && advanceDue === 0;
         let order;
         try {
           order = await createOrderWithInventory({
@@ -642,7 +745,7 @@ export const appRouter = router({
             subtotal,
             delivery,
             total,
-            status: "Pending",
+            status: confirmedImmediately ? "Processing" : "Pending",
             name: input.name,
             phone: input.phone,
             address: input.address,
@@ -652,8 +755,8 @@ export const appRouter = router({
             paymentProvider: input.paymentMethod === "online" ? "bkash" : null,
             paymentReference: null,
             paidAmount,
-            senderNumber: null,
-            trxId: null,
+            senderNumber,
+            trxId,
             couponCode,
             discount,
           }, input.items.map(item => ({
@@ -677,7 +780,7 @@ export const appRouter = router({
             throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: error instanceof Error ? error.message : "Could not initialize online payment." });
           }
         }
-        return { success: true, orderId: order.id, total: order.total, paymentUrl };
+        return { success: true, orderId: order.id, total: order.total, paymentUrl, advanceDue, paymentStatus };
       }),
     mine: publicProcedure.query(async ({ ctx }) => {
       const customerId = getCustomerSessionId(ctx.req);

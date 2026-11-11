@@ -85,6 +85,8 @@ describe("orders.create price integrity", () => {
       address: "Dhaka",
       zone: "inside",
       paymentMethod: "cod",
+      senderNumber: "01700000000",
+      trxId: "TEST12345",
     });
 
     // Server total = 1850 + 80 (inside Dhaka, under the ৳3000 free threshold).
@@ -119,6 +121,8 @@ describe("orders.create price integrity", () => {
       address: "Dhaka",
       zone: "inside",
       paymentMethod: "cod",
+      senderNumber: "01700000001",
+      trxId: "TEST12345",
     });
     expect(result.total).toBe(3350);
   });
@@ -131,6 +135,8 @@ describe("orders.create price integrity", () => {
       address: "Dhaka",
       zone: "inside" as const,
       paymentMethod: "cod" as const,
+      senderNumber: "01700000002",
+      trxId: "TEST12345",
     };
 
     // Unknown product id.
@@ -174,6 +180,8 @@ describe("orders.create inventory validation", () => {
       address: "Dhaka",
       zone: "inside",
       paymentMethod: "cod",
+      senderNumber: "01700000005",
+      trxId: "TEST12345",
     });
     const reserved = (await listProducts()).find(product => product.id === 2)!;
     expect(JSON.parse(reserved.sizeStocks ?? "{}")["10ml"]).toBe(beforeStocks["10ml"] - 5);
@@ -192,6 +200,8 @@ describe("orders.create inventory validation", () => {
         address: "Dhaka",
         zone: "inside",
         paymentMethod: "cod",
+        senderNumber: "01700000003",
+        trxId: "TEST12345",
       })
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
@@ -206,6 +216,8 @@ describe("orders.create inventory validation", () => {
         address: "Dhaka",
         zone: "inside",
         paymentMethod: "cod",
+        senderNumber: "01700000004",
+        trxId: "TEST12345",
       })
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });

@@ -61,10 +61,21 @@ export function canonicalOrigin(): string {
   return "https://ukizbd.com";
 }
 
+function isLocalHost(host: string | undefined): boolean {
+  const hostname = (host ?? "").split(":")[0].replace(/^\[|\]$/g, "").toLowerCase();
+  return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
+}
+
 /** Redirect production HTTP traffic to the configured canonical HTTPS origin. */
 export function httpsRedirect() {
   return (req: Request, res: Response, next: NextFunction): void => {
     if (!isProduction()) {
+      next();
+      return;
+    }
+    // Running the production build locally (npm start on localhost) must stay
+    // reachable instead of bouncing to the public domain.
+    if (isLocalHost(req.headers.host)) {
       next();
       return;
     }

@@ -7,7 +7,34 @@ const plugins = [react(), tailwindcss()];
 
 export default defineConfig({
   plugins,
+  // A dev session that discovers a new dependency mid-flight makes Vite
+  // re-optimize and reload, and the page can briefly hold two copies of React
+  // ("Invalid hook call" / `useState` of null). Pre-bundle the deps that every
+  // route touches, and pin React to a single copy.
+  optimizeDeps: {
+    include: [
+      "react",
+      "react-dom",
+      "react-dom/client",
+      "react/jsx-runtime",
+      "react/jsx-dev-runtime",
+      "wouter",
+      "@tanstack/react-query",
+      "@trpc/client",
+      "@trpc/react-query",
+      "superjson",
+      "@supabase/supabase-js",
+      "sonner",
+      "lucide-react",
+      "recharts",
+      "framer-motion",
+      "class-variance-authority",
+      "clsx",
+      "tailwind-merge",
+    ],
+  },
   resolve: {
+    dedupe: ["react", "react-dom"],
     alias: {
       "@": path.resolve(import.meta.dirname, "client", "src"),
       "@shared": path.resolve(import.meta.dirname, "shared"),

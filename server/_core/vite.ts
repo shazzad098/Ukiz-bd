@@ -6,11 +6,17 @@ import path from "path";
 import { createServer as createViteServer } from "vite";
 import viteConfig from "../../vite.config";
 
-export async function setupVite(app: Express, server: Server) {
+export async function setupVite(app: Express, server: Server, port: number) {
   const serverOptions = {
     middlewareMode: true,
-    hmr: { server },
+    // `server` reuses the Express HTTP server for the HMR websocket, and
+    // `clientPort` tells the browser which port to dial. Without it the client
+    // falls back to Vite's default 5173, so after a dev-server restart the open
+    // page can never reconnect and ends up mixing stale and fresh chunks
+    // (which shows up as "Invalid hook call" from a duplicated React).
+    hmr: { server, clientPort: port },
     allowedHosts: true as const,
+    port,
   };
 
   const vite = await createViteServer({
@@ -48,13 +54,21 @@ export async function setupVite(app: Express, server: Server) {
 }
 
 export function serveStatic(app: Express) {
+  // `npm run build` emits the server bundle to `dist/index.js` and the client to
+  // `dist/public`, so `dist/public` sits next to the running file. When the
+  // entry is executed unbundled (`tsx server/_core/index.ts`), the same folder
+  // lives two levels up. Resolve both instead of guessing from NODE_ENV.
+  const candidates = [
+    path.resolve(import.meta.dirname, "public"),
+    path.resolve(import.meta.dirname, "../..", "dist", "public"),
+  ];
   const distPath =
-    process.env.NODE_ENV === "development"
-      ? path.resolve(import.meta.dirname, "../..", "dist", "public")
-      : path.resolve(import.meta.dirname, "public");
-  if (!fs.existsSync(distPath)) {
+    candidates.find(candidate => fs.existsSync(path.join(candidate, "index.html"))) ??
+    candidates[0];
+
+  if (!fs.existsSync(path.join(distPath, "index.html"))) {
     console.error(
-      `Could not find the build directory: ${distPath}, make sure to build the client first`
+      `Could not find the build directory: ${distPath} (tried ${candidates.join(", ")}). Run \`npm run build\` first.`
     );
   }
 

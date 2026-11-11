@@ -187,7 +187,9 @@ export default function Collection() {
     <article key={product.id} className="product-card group">
       <Link href={`/product/${product.id}`} className="block">
         <div className="image-sheen relative aspect-[.86] overflow-hidden rounded-[1.2rem]" style={{ backgroundColor: product.tone }}>
-          <img src={imageUrl(product.image, 900)} srcSet={imageSrcSet(product.image)} sizes="(min-width: 1024px) 28vw, (min-width: 768px) 45vw, 48vw" alt={`${product.brand} ${product.name}`} className="product-image h-full w-full object-cover" loading="lazy" decoding="async" />
+          {product.image ? (
+            <img src={imageUrl(product.image, 900)} srcSet={imageSrcSet(product.image)} onError={(event) => { event.currentTarget.style.visibility = "hidden"; }} sizes="(min-width: 1024px) 28vw, (min-width: 768px) 45vw, 48vw" alt={`${product.brand} ${product.name}`} className="product-image h-full w-full object-cover" loading="lazy" decoding="async" />
+          ) : null}
           {product.badge && <span className="absolute left-3 top-3 rounded-full bg-[#f3f0e9]/90 px-3 py-1.5 text-xs font-bold uppercase tracking-[.12em]">{product.badge}</span>}
           <span className="absolute inset-x-3 bottom-3 rounded-full bg-[#151515]/90 py-3 text-center text-xs font-bold uppercase tracking-[.12em] text-white opacity-0 transition-opacity group-hover:opacity-100">View composition</span>
         </div>

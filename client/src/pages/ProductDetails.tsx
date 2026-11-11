@@ -69,15 +69,20 @@ export default function ProductDetails() {
       <section className="container pb-24">
         <div className="grid gap-10 md:grid-cols-[1fr_.85fr] md:items-start">
           <figure className="image-sheen relative aspect-[.88] overflow-hidden rounded-[1.5rem] bg-[#ded8cd] md:aspect-[.82]" style={{ backgroundColor: product.tone }}>
-            <img
-              src={imageUrl(product.image, 1200)}
-              srcSet={imageSrcSet(product.image)}
-              sizes="(min-width: 768px) 55vw, 95vw"
-              alt={`${product.brand} ${product.name} fragrance bottle`}
-              className="h-full w-full object-cover"
-              fetchPriority="high"
-              decoding="async"
-            />
+            {product.image ? (
+              <img
+                src={imageUrl(product.image, 1200)}
+                srcSet={imageSrcSet(product.image)}
+                onError={(event) => {
+                  event.currentTarget.style.visibility = "hidden";
+                }}
+                sizes="(min-width: 768px) 55vw, 95vw"
+                alt={`${product.brand} ${product.name} fragrance bottle`}
+                className="h-full w-full object-cover"
+                fetchPriority="high"
+                decoding="async"
+              />
+            ) : null}
             {product.badge && <figcaption className="absolute bottom-4 left-4 rounded-full border border-white/40 bg-[#151515]/70 px-4 py-2 text-xs font-semibold uppercase tracking-[.12em] text-white backdrop-blur">{product.badge}</figcaption>}
           </figure>
 
