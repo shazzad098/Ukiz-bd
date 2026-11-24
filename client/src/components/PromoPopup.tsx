@@ -81,48 +81,48 @@ export function PromoPopup({
         onClick={dismiss}
         aria-label="Close offer"
       />
-      <div className="promo-card relative w-full max-w-md overflow-hidden rounded-[1.6rem] bg-[#f3f0e9] text-[#151515] shadow-[0_40px_90px_rgba(0,0,0,.45)]">
-        <div className="hero-grid relative bg-[#1a1a18] px-7 pb-8 pt-9 text-[#f5f0e6]">
+      <div className="promo-card relative w-full max-w-md overflow-hidden rounded-2xl border border-black/[0.07] bg-white text-[#171613] shadow-2xl">
+        <div className="relative px-6 pb-2 pt-7">
           <button
             onClick={dismiss}
             aria-label="Close offer"
-            className="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-full border border-white/20 text-white/70 transition-colors hover:border-white hover:text-white"
+            className="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-lg border border-black/10 text-[#8a8378] transition-colors hover:border-black/25 hover:text-[#171613]"
           >
             <X size={14} />
           </button>
-          <div className="eyebrow text-[#c7a970]">A note from the house</div>
+          <div className="eyebrow">A note from the house</div>
           <h2
             id="promo-popup-title"
-            className="serif mt-3 max-w-xs text-4xl leading-[1.05]"
+            className="mt-2 max-w-xs font-serif text-3xl leading-[1.1] tracking-[-.02em]"
           >
             {content.popupTitle}
           </h2>
         </div>
-        <div className="px-7 py-7">
-          <p className="text-sm leading-relaxed text-[#625d55]">
+        <div className="px-6 pb-6 pt-3">
+          <p className="text-sm leading-relaxed text-[#7a746a]">
             {content.popupMessage}
           </p>
           {content.popupCode ? (
             <button
               type="button"
               onClick={copyCode}
-              className="group mt-6 flex w-full items-center justify-between gap-4 rounded-xl border border-dashed border-[#a4824e]/60 bg-[#e9e1d2] px-5 py-4 text-left transition-colors hover:border-[#a4824e]"
+              className="group mt-5 flex w-full items-center justify-between gap-4 rounded-xl border border-[#b08c4f]/30 bg-[#f6f0e4] px-4 py-3.5 text-left transition-colors hover:border-[#b08c4f]"
             >
               <span>
-                <span className="block text-[10px] font-bold uppercase tracking-[.16em] text-[#806b4b]">
+                <span className="block text-[10px] font-semibold uppercase tracking-[.14em] text-[#8a7351]">
                   Discount code
                 </span>
-                <span className="mt-1 block text-xl font-extrabold tracking-[.18em]">
+                <span className="mt-1 block font-serif text-xl tracking-[.12em]">
                   {content.popupCode}
                 </span>
               </span>
-              <span className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.12em] text-[#806b4b]">
+              <span className="flex items-center gap-1.5 text-[11px] font-semibold text-[#8a7351]">
                 {copied ? <Check size={14} /> : <Copy size={14} />}
                 {copied ? "Copied" : "Copy"}
               </span>
             </button>
           ) : null}
-          <div className="mt-6 flex flex-wrap items-center gap-3">
+          <div className="mt-5 flex flex-wrap items-center gap-3">
             <Link
               href="/collection"
               onClick={dismiss}
@@ -134,7 +134,7 @@ export function PromoPopup({
             <button
               type="button"
               onClick={dismiss}
-              className="text-xs font-bold uppercase tracking-[.12em] text-[#777269] underline underline-offset-4"
+              className="text-xs font-medium text-[#7a746a] underline underline-offset-4 hover:text-[#171613]"
             >
               Maybe later
             </button>

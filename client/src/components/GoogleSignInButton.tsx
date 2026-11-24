@@ -11,10 +11,16 @@ import { rememberNext } from "@/lib/customer";
 function friendlyMessage(error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error ?? "");
   const text = raw.toLowerCase();
-  if (text.includes("provider is not enabled") || text.includes("unsupported provider")) {
+  if (
+    text.includes("provider is not enabled") ||
+    text.includes("unsupported provider")
+  ) {
     return "Google sign-in is not enabled for this site yet. Turn on Authentication → Providers → Google in Supabase.";
   }
-  if (text.includes("redirect") && (text.includes("not allowed") || text.includes("invalid"))) {
+  if (
+    text.includes("redirect") &&
+    (text.includes("not allowed") || text.includes("invalid"))
+  ) {
     return "This domain is not allowed as a Supabase redirect URL. Add it under Authentication → URL Configuration.";
   }
   if (text.includes("not configured")) {
@@ -52,9 +58,14 @@ export default function GoogleSignInButton({
       type="button"
       onClick={() => void start()}
       disabled={pending}
-      className="mt-4 flex min-h-12 w-full items-center justify-center gap-3 rounded-full border border-black/15 bg-white px-5 text-sm font-semibold text-[#222] transition-colors hover:border-black/35 hover:bg-[#f3f0e9] disabled:cursor-wait disabled:opacity-60"
+      className="mt-4 flex min-h-12 w-full items-center justify-center gap-3 rounded-full border border-black/10 bg-white px-5 text-sm font-semibold text-[#222] transition-colors hover:border-black/25 hover:bg-[#faf8f3] disabled:cursor-wait disabled:opacity-60"
     >
-      <span aria-hidden="true" className="serif text-lg font-bold text-[#4285f4]">G</span>
+      <span
+        aria-hidden="true"
+        className="serif text-lg font-bold text-[#4285f4]"
+      >
+        G
+      </span>
       {pending ? "Connecting to Google…" : label}
     </button>
   );
