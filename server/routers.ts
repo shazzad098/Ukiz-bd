@@ -500,10 +500,8 @@ export const appRouter = router({
       .input(z.object({ email: z.string().trim().toLowerCase().email(), password: z.string().min(1) }))
       .mutation(async ({ input, ctx }) => {
         const row = await getCustomerByEmail(input.email);
-        if (!row || !row.passwordHash) {
-          throw new TRPCError({ code: "UNAUTHORIZED", message: "This account uses Google sign-in. Continue with Google to access it." });
-        }
-        if (!verifyPassword(input.password, row.passwordHash)) {
+        const passwordMatches = verifyPassword(input.password, row?.passwordHash);
+        if (!row || !row.passwordHash || !passwordMatches) {
           throw new TRPCError({ code: "UNAUTHORIZED", message: "Incorrect email or password." });
         }
         await touchCustomerSignin(row.id);

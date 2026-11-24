@@ -60,6 +60,22 @@ export function csrfOriginGuard(extraAllowedOrigins: string[] = []) {
       res.status(403).json(FORBIDDEN_BODY);
       return;
     }
+
+    // Inspect Referer header if present to catch cross-origin requests from clients omitting Origin
+    const referer = req.headers.referer;
+    if (referer) {
+      try {
+        const refOrigin = new URL(referer).origin;
+        if (!isAllowedOrigin(refOrigin, req.headers.host, extraAllowedOrigins)) {
+          res.status(403).json(FORBIDDEN_BODY);
+          return;
+        }
+      } catch {
+        res.status(403).json(FORBIDDEN_BODY);
+        return;
+      }
+    }
+
     next();
   };
 }

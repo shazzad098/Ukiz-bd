@@ -32,7 +32,7 @@ export default function Contact() {
   });
   return (
     <StorefrontLayout eyebrow="Correspondence / 04" title="Let's talk scent.">
-      <section className="container pb-24">
+      <section className="container pb-14">
         <div className="grid gap-10 md:grid-cols-[.75fr_1.25fr]">
           <div className="rounded-[1.5rem] bg-[#e9e5dc] p-7 md:p-10">
             <div className="eyebrow mb-8">We are here</div>
@@ -112,7 +112,7 @@ export default function Contact() {
                 </div>
               </div>
             </div>
-            <div className="mt-16 border-t border-black/10 pt-5 text-xs uppercase tracking-[.13em] text-[#9a9388]">
+            <div className="mt-10 border-t border-black/10 pt-5 text-xs uppercase tracking-[.13em] text-[#9a9388]">
               Response time / usually within 24 hours
             </div>
           </div>

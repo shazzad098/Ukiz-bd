@@ -9,7 +9,7 @@ import { isBrowserSupabaseConfigured } from "@/lib/supabase";
 function Shell({ eyebrow, title, copy, children }: { eyebrow: string; title: string; copy: string; children: React.ReactNode }) {
   return (
     <StorefrontLayout eyebrow={eyebrow} title={title}>
-      <section className="container pb-24">
+      <section className="container pb-14">
         <div className="grid gap-6 md:grid-cols-[1fr_1fr]">
           <div className="rounded-[1.5rem] bg-[#1a1a18] p-8 text-[#f5f0e6] md:p-12">
             <div className="eyebrow mb-5 text-[#c7a970]">Why sign in</div>

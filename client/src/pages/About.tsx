@@ -5,7 +5,7 @@ import StorefrontLayout from "@/components/StorefrontLayout";
 export default function About() {
   return (
     <StorefrontLayout eyebrow="The house / 03" title="Try before you commit.">
-      <section className="container pb-24">
+      <section className="container pb-14">
         <div className="grid gap-10 md:grid-cols-[1.1fr_.9fr] md:items-stretch">
           <div className="image-sheen min-h-[460px] overflow-hidden rounded-[1.5rem] bg-[#d1c7b8]">
             <img
@@ -38,7 +38,7 @@ export default function About() {
           </div>
         </div>
 
-        <div className="grid gap-10 py-24 md:grid-cols-3 md:py-32">
+        <div className="grid gap-10 py-14 md:grid-cols-3 md:py-20">
           <div>
             <div className="eyebrow mb-4">01 / 100% Original</div>
             <h3 className="serif text-3xl">No fakes, no imitations.</h3>

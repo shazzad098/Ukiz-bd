@@ -194,10 +194,15 @@ export default function Collection() {
           <span className="absolute inset-x-3 bottom-3 rounded-full bg-[#151515]/90 py-3 text-center text-xs font-bold uppercase tracking-[.12em] text-white opacity-0 transition-opacity group-hover:opacity-100">View composition</span>
         </div>
         <div className="px-1 pt-4">
-          <div className="text-xs font-bold uppercase tracking-[.12em] text-[#907f66]">{product.brand}</div>
-          <div className="mt-1 flex items-baseline justify-between gap-2">
-            <h2 className="serif text-[22px]">{product.name}</h2>
-            <span className="whitespace-nowrap text-xs text-[#777269]">From {money(fromPrice(product))}</span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-xs font-bold uppercase tracking-[.12em] text-[#907f66]">{product.brand}</div>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#151515] px-2.5 py-1 text-[#f5f0e6] shadow-sm ring-1 ring-black/10">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#d6bb83]">From</span>
+              <span className="text-xs sm:text-sm font-bold text-white tracking-tight">{money(fromPrice(product))}</span>
+            </span>
+          </div>
+          <div className="mt-1">
+            <h2 className="serif text-[20px] leading-tight sm:text-[22px]">{product.name}</h2>
           </div>
           <p className="mt-2 text-xs leading-relaxed text-[#777269]">{product.family} · {product.notes}</p>
           <div className="mt-2 flex flex-wrap gap-1.5 text-xs uppercase tracking-[.08em] text-[#9a907e]">
@@ -212,7 +217,7 @@ export default function Collection() {
 
   return (
     <StorefrontLayout eyebrow="Collection / 01" title="The full edit.">
-      <section className="container pb-24">
+      <section className="container pb-14">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
           <div className="eyebrow">{visible.length} of {products.length} compositions</div>
           <div className="flex items-center gap-2">
@@ -249,7 +254,7 @@ export default function Collection() {
             ) : (
               <div className="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-3">{visible.map(productCard)}</div>
             )}
-            <div className="mt-16 flex justify-center">
+            <div className="mt-10 flex justify-center">
               <Link href="/finder" className="primary-button dark">Not sure? Take the scent index <ArrowRight size={14} /></Link>
             </div>
           </div>

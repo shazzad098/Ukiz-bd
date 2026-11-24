@@ -80,16 +80,16 @@ export default function StorefrontLayout({ children, title, eyebrow }: { childre
       </header>
 
       <main>
-        <div className="container pb-4 pt-14 md:pt-20">
-          <div className="eyebrow mb-4">{eyebrow ?? "UKIZ-BD / The considered edit"}</div>
-          <h1 className="display max-w-4xl text-[clamp(3.2rem,8vw,7rem)]">{title}</h1>
+        <div className="container pb-5 pt-10 md:pt-14">
+          <div className="eyebrow mb-3">{eyebrow ?? "UKIZ-BD / The considered edit"}</div>
+          <h1 className="display max-w-4xl break-words text-[clamp(2.5rem,6.5vw,5.5rem)]">{title}</h1>
         </div>
         {children}
       </main>
 
-      <footer className="mt-20 bg-[#151515] py-14 text-[#f5f0e6] md:py-20">
+      <footer className="mt-12 bg-[#151515] py-12 text-[#f5f0e6] md:py-16">
         <div className="container">
-          <div className="grid gap-12 md:grid-cols-[1.2fr_1fr_1fr_1fr] md:gap-8">
+          <div className="grid gap-10 md:grid-cols-[1.2fr_1fr_1fr_1fr] md:gap-8">
             <div>
               <BrandLogo light />
               <p className="mt-6 max-w-xs text-sm leading-relaxed text-white/65">Modern fragrance for people who know that presence is felt before it is seen.</p>
@@ -112,7 +112,7 @@ export default function StorefrontLayout({ children, title, eyebrow }: { childre
               {supportEmail && <a href={`mailto:${supportEmail}`} className="mt-4 inline-flex text-sm text-[#d6bb83]">{supportEmail}</a>}
             </div>
           </div>
-          <div className="mt-16 flex flex-col justify-between gap-4 border-t border-white/15 pt-5 text-xs uppercase tracking-[.12em] text-white/55 md:flex-row">
+          <div className="mt-12 flex flex-col justify-between gap-4 border-t border-white/15 pt-5 text-xs uppercase tracking-[.12em] text-white/55 md:flex-row">
             <span>© {new Date().getFullYear()} UKIZ-BD. Made with intention.</span>
             <span>Dhaka · Bangladesh / Nationwide delivery</span>
           </div>

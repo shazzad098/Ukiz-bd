@@ -53,19 +53,27 @@ function sign(payload: string) {
   return crypto.createHmac("sha256", getCookieSecret()).update(payload).digest("hex");
 }
 function safeEqual(left: string, right: string) {
-  const a = Buffer.from(left);
-  const b = Buffer.from(right);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  const hashA = crypto.createHash("sha256").update(left).digest();
+  const hashB = crypto.createHash("sha256").update(right).digest();
+  return crypto.timingSafeEqual(hashA, hashB) && left.length === right.length;
 }
+
+const DUMMY_ADMIN_HASH =
+  "00000000000000000000000000000000:00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
 
 export function issueAdminSession(res: Response, req: Request) {
   const payload = Buffer.from(JSON.stringify({ sub: adminId(), role: "super_admin", exp: Date.now() + 1000 * 60 * 60 * 12 })).toString("base64url");
   const token = `${payload}.${sign(payload)}`;
-  res.cookie(ADMIN_COOKIE, token, { ...getSessionCookieOptions(req), httpOnly: true, maxAge: 1000 * 60 * 60 * 12 });
+  res.cookie(ADMIN_COOKIE, token, {
+    ...getSessionCookieOptions(req),
+    sameSite: "lax",
+    httpOnly: true,
+    maxAge: 1000 * 60 * 60 * 12,
+  });
 }
 
 export function clearAdminSession(res: Response, req: Request) {
-  res.clearCookie(ADMIN_COOKIE, { ...getSessionCookieOptions(req) });
+  res.clearCookie(ADMIN_COOKIE, { ...getSessionCookieOptions(req), sameSite: "lax" });
 }
 
 export function isAdminAuthenticated(req: Request) {
@@ -84,13 +92,19 @@ export function isAdminAuthenticated(req: Request) {
 export function validateAdminCredentials(id: string, password: string) {
   const expectedId = adminId();
   const expectedHash = storedPasswordHash();
-  // No credentials configured -> nothing can log in (fail closed).
-  if (!expectedId || !expectedHash) return false;
-  if (!safeEqual(id, expectedId)) return false;
-  if (expectedHash.includes(":")) {
-    // scrypt "salt:hash" format (same scheme as customer passwords).
-    return verifyScryptPassword(password, expectedHash);
+  const idMatches = Boolean(expectedId && safeEqual(id, expectedId));
+
+  if (expectedHash && expectedHash.includes(":")) {
+    const passwordValid = verifyScryptPassword(password, expectedHash);
+    return idMatches && passwordValid;
   }
-  // Legacy bare sha256 hex.
-  return safeEqual(digest(password), expectedHash);
+
+  if (expectedHash) {
+    const passwordValid = safeEqual(digest(password), expectedHash);
+    return idMatches && passwordValid;
+  }
+
+  // Fail closed with constant-time dummy verification when unconfigured
+  verifyScryptPassword(password, DUMMY_ADMIN_HASH);
+  return false;
 }

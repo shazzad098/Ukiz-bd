@@ -19,10 +19,13 @@ function sign(payload: string) {
 }
 
 function safeEqual(left: string, right: string) {
-  const a = Buffer.from(left);
-  const b = Buffer.from(right);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  const hashA = crypto.createHash("sha256").update(left).digest();
+  const hashB = crypto.createHash("sha256").update(right).digest();
+  return crypto.timingSafeEqual(hashA, hashB) && left.length === right.length;
 }
+
+const DUMMY_CUSTOMER_HASH =
+  "00000000000000000000000000000000:00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
 
 export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString("hex");
@@ -31,16 +34,16 @@ export function hashPassword(password: string): string {
 }
 
 export function verifyPassword(password: string, stored: string | null | undefined): boolean {
-  if (!stored) return false;
-  const [salt, hash] = stored.split(":");
-  if (!salt || !hash) return false;
+  const target = stored && stored.includes(":") ? stored : DUMMY_CUSTOMER_HASH;
+  const [salt, hash] = target.split(":");
   let derived: string;
   try {
-    derived = crypto.scryptSync(password, salt, 64).toString("hex");
+    derived = crypto.scryptSync(password, salt || "0".repeat(32), 64).toString("hex");
   } catch {
     return false;
   }
-  return safeEqual(derived, hash);
+  if (!stored || !stored.includes(":")) return false;
+  return safeEqual(derived, hash || "");
 }
 
 export function issueCustomerSession(res: Response, req: Request, customerId: number) {
@@ -50,13 +53,14 @@ export function issueCustomerSession(res: Response, req: Request, customerId: nu
   const token = `${payload}.${sign(payload)}`;
   res.cookie(CUSTOMER_COOKIE, token, {
     ...getSessionCookieOptions(req),
+    sameSite: "lax",
     httpOnly: true,
     maxAge: SESSION_TTL_MS,
   });
 }
 
 export function clearCustomerSession(res: Response, req: Request) {
-  res.clearCookie(CUSTOMER_COOKIE, { ...getSessionCookieOptions(req) });
+  res.clearCookie(CUSTOMER_COOKIE, { ...getSessionCookieOptions(req), sameSite: "lax" });
 }
 
 export function getCustomerSessionId(req: Request): number | null {

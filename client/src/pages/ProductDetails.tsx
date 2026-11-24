@@ -48,10 +48,10 @@ export default function ProductDetails() {
   }, [maxQuantity]);
 
   if (isLoading && !product) {
-    return <StorefrontLayout eyebrow="Composition / Loading" title="Finding your scent."><section className="container pb-24"><p className="text-sm text-[#625d55]">Loading composition…</p></section></StorefrontLayout>;
+    return <StorefrontLayout eyebrow="Composition / Loading" title="Finding your scent."><section className="container pb-14"><p className="text-sm text-[#625d55]">Loading composition…</p></section></StorefrontLayout>;
   }
   if (isError && !product) {
-    return <StorefrontLayout eyebrow="Composition / Unavailable" title="The edit is taking a moment."><section className="container pb-24"><div role="alert" className="rounded-2xl border border-[#8f4c3c]/30 bg-[#f1e2db] p-6 text-sm text-[#6f382e]">We could not load this fragrance. <button type="button" onClick={() => void refetch()} className="ml-2 font-bold underline underline-offset-4">Try again</button></div></section></StorefrontLayout>;
+    return <StorefrontLayout eyebrow="Composition / Unavailable" title="The edit is taking a moment."><section className="container pb-14"><div role="alert" className="rounded-2xl border border-[#8f4c3c]/30 bg-[#f1e2db] p-6 text-sm text-[#6f382e]">We could not load this fragrance. <button type="button" onClick={() => void refetch()} className="ml-2 font-bold underline underline-offset-4">Try again</button></div></section></StorefrontLayout>;
   }
   if (!product) return <NotFound />;
 
@@ -66,7 +66,7 @@ export default function ProductDetails() {
 
   return (
     <StorefrontLayout eyebrow={`Composition / ${product.brand}`} title={product.name}>
-      <section className="container pb-24">
+      <section className="container pb-14">
         <div className="grid gap-10 md:grid-cols-[1fr_.85fr] md:items-start">
           <figure className="image-sheen relative aspect-[.88] overflow-hidden rounded-[1.5rem] bg-[#ded8cd] md:aspect-[.82]" style={{ backgroundColor: product.tone }}>
             {product.image ? (
@@ -111,7 +111,9 @@ export default function ProductDetails() {
             <div className="my-8 border-y border-black/10 py-6">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs font-bold uppercase tracking-[.13em]">
                 <span>Choose your size</span>
-                <span className="text-[#6e5839]">{product.sizes.length > 0 ? money(unitPrice(product, size, premium)) : "Unavailable"}</span>
+                <span className="inline-flex items-center rounded-full bg-[#151515] px-3 py-1 text-sm font-bold text-white shadow-sm ring-1 ring-black/10">
+                  {product.sizes.length > 0 ? money(unitPrice(product, size, premium)) : "Unavailable"}
+                </span>
               </div>
               <div className="flex flex-wrap gap-2">
                 {product.sizes.length === 0 ? <p className="text-sm text-[#777269]">No purchasable size has been configured yet.</p> : product.sizes.map((item) => {

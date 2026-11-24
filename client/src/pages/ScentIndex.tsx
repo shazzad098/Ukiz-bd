@@ -40,7 +40,7 @@ export default function ScentIndex() {
 
   return (
     <StorefrontLayout eyebrow="Discovery / 02" title="Find the one that feels like you.">
-      <section className="container pb-24">
+      <section className="container pb-14">
         <div className="grid gap-10 md:grid-cols-[.8fr_1.2fr]">
           <div className="rounded-[1.5rem] bg-[#1a1a18] p-7 text-[#f5f0e6] md:p-10">
             <div className="eyebrow mb-6 text-[#c7a970]">A three-step edit</div>

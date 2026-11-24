@@ -122,7 +122,7 @@ export function ImagePicker({ value, onChange }: { value: string; onChange: (url
         <div className="relative flex-1">
           <Link2 size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#a39b90]" />
           <input
-            className="w-full rounded-lg border border-black/15 bg-white py-2.5 pl-9 pr-3 text-sm outline-none placeholder:text-[#a39b90] focus:border-[#4f46e5]"
+            className="w-full rounded-lg border border-black/15 bg-white py-2.5 pl-9 pr-3 text-sm font-normal normal-case tracking-normal outline-none placeholder:text-[#a39b90] focus:border-[#a4824e]"
             autoComplete="off"
             placeholder="https:// or upload from device →"
             value={value}
@@ -144,7 +144,7 @@ export function ImagePicker({ value, onChange }: { value: string; onChange: (url
           onClick={() => fileRef.current?.click()}
           disabled={uploading || upload.isPending}
           title="Select from device"
-          className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-lg bg-[#4f46e5] text-white transition-colors hover:bg-[#4338ca] disabled:opacity-50"
+          className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-lg bg-[#1a1a18] text-white transition-colors hover:bg-[#322f29] disabled:opacity-50"
         >
           {uploading || upload.isPending ? <Loader2 size={17} className="animate-spin" /> : <ImagePlus size={17} />}
         </button>

@@ -5,7 +5,7 @@ import StorefrontLayout from "@/components/StorefrontLayout";
 export default function NotFound() {
   return (
     <StorefrontLayout eyebrow="A wrong turn / 404" title="That scent trail ends here.">
-      <section className="container pb-24">
+      <section className="container pb-14">
         <div className="mx-auto grid max-w-4xl gap-8 rounded-[1.6rem] bg-[#1a1a18] p-7 text-[#f5f0e6] md:grid-cols-[.75fr_1.25fr] md:items-center md:p-12">
           <div className="grid min-h-52 place-items-center rounded-[1.2rem] border border-white/10 bg-[radial-gradient(circle_at_50%_50%,rgba(199,169,112,.24),transparent_65%)]">
             <span className="serif text-[8rem] leading-none text-[#d2b77e]">404</span>

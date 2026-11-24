@@ -7,7 +7,7 @@ export default function RefundPolicy() {
   const { supportEmail } = usePublicSettings();
   return (
     <StorefrontLayout eyebrow="Our promise / 11" title="Refund & exchange policy.">
-      <section className="container pb-24">
+      <section className="container pb-14">
         <div className="grid gap-6 md:grid-cols-[1fr_.9fr]">
           <div className="rounded-[1.5rem] bg-[#1a1a18] p-8 text-[#f5f0e6] md:p-12">
             <div className="eyebrow mb-5 text-[#c7a970]">Please read before ordering</div>

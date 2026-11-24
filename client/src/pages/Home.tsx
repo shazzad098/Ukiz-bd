@@ -64,7 +64,7 @@ function ProductCard({
   wished: boolean;
 }) {
   return (
-    <article className="product-card group min-w-[255px] flex-1">
+    <article className="product-card group min-w-[255px] flex-1 md:min-w-0">
       <div
         className="image-sheen relative aspect-[.86] overflow-hidden rounded-[1.2rem] bg-[#ded9cd]"
         style={{ backgroundColor: product.tone }}
@@ -118,12 +118,13 @@ function ProductCard({
         </div>
       </div>
       <div className="px-1 pt-4">
-        <div className="mb-1 flex items-baseline justify-between gap-3">
+        <div className="mb-1.5 flex items-center justify-between gap-2">
           <span className="text-xs font-bold uppercase tracking-[.12em] text-[#806b4b]">
             {product.brand}
           </span>
-          <span className="text-xs text-[#69645b]">
-            From {money(fromPrice(product))}
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#151515] px-2.5 py-1 text-[#f5f0e6] shadow-sm ring-1 ring-black/10">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#d6bb83]">From</span>
+            <span className="text-xs sm:text-sm font-bold text-white tracking-tight">{money(fromPrice(product))}</span>
           </span>
         </div>
         <Link
@@ -161,14 +162,14 @@ function SectionHeading({
   action?: string;
 }) {
   return (
-    <div className="mb-8 flex items-end justify-between gap-5">
+    <div className="mb-7 flex items-end justify-between gap-5">
       <div>
         <div className="eyebrow mb-3">{eyebrow}</div>
         <h2 className="display max-w-xl text-[clamp(2.5rem,5vw,4.7rem)]">
           {title}
         </h2>
         {description && (
-          <p className="mt-4 max-w-md text-sm leading-relaxed text-[#777269]">
+          <p className="mt-3 max-w-md text-sm leading-relaxed text-[#777269]">
             {description}
           </p>
         )}
@@ -246,10 +247,10 @@ function Finder({
   };
 
   return (
-    <section id="finder" className="container py-24 md:py-32">
-      <div className="relative overflow-hidden rounded-[2rem] bg-[#1a1a18] p-6 text-[#f5f0e6] md:p-12">
+    <section id="finder" className="container py-14 md:py-20">
+      <div className="relative overflow-hidden rounded-[2rem] bg-[#1a1a18] p-6 text-[#f5f0e6] md:p-10">
         <div className="absolute -right-16 -top-20 h-72 w-72 rounded-full bg-[#c3a16b]/15 blur-3xl" />
-        <div className="relative grid gap-12 md:grid-cols-[.85fr_1.15fr] md:items-end">
+        <div className="relative grid gap-8 md:grid-cols-[.85fr_1.15fr] md:items-end">
           <div>
             <div className="eyebrow mb-5 text-[#c7a970]">
               {eyebrow}
@@ -261,7 +262,7 @@ function Finder({
               {description}
             </p>
             <div
-              className="mt-10 flex items-center gap-2"
+              className="mt-8 flex items-center gap-2"
               aria-label={`Step ${Math.min(step + 1, 3)} of 3`}
             >
               {[0, 1, 2].map(item => (
@@ -670,13 +671,13 @@ export default function Home() {
       </header>
 
       <main>
-        <section className="hero-grid hero-glow relative min-h-[730px] overflow-hidden bg-[#1a1a18] pt-32 text-[#f5f0e6] md:min-h-[800px] md:pt-40">
-          <div className="container relative z-10 grid min-h-[650px] items-center gap-10 pb-16 md:grid-cols-[.95fr_1.05fr] md:pb-24">
+        <section className="hero-grid hero-glow relative min-h-[620px] overflow-hidden bg-[#1a1a18] pt-28 text-[#f5f0e6] md:min-h-[700px] md:pt-32">
+          <div className="container relative z-10 grid min-h-[540px] items-center gap-10 pb-12 md:grid-cols-[.95fr_1.05fr] md:pb-16">
             <div className="reveal max-w-xl">
-              <div className="eyebrow mb-6 text-[#c7a970]">
+              <div className="eyebrow mb-5 text-[#c7a970]">
                 {content.heroEyebrow}
               </div>
-              <h1 className="display text-[clamp(4.3rem,9vw,8.7rem)]">
+              <h1 className="display text-[clamp(3.4rem,8vw,7rem)]">
                 {content.heroTitle}
                 {content.heroTitleAccent ? (
                   <>
@@ -686,11 +687,11 @@ export default function Home() {
                 ) : null}
               </h1>
               {content.heroSubtitle ? (
-                <p className="mt-8 max-w-sm text-sm leading-relaxed text-white/55 md:text-base">
+                <p className="mt-6 max-w-sm text-sm leading-relaxed text-white/55 md:text-base">
                   {content.heroSubtitle}
                 </p>
               ) : null}
-              <div className="mt-9 flex flex-wrap items-center gap-3">
+              <div className="mt-7 flex flex-wrap items-center gap-3">
                 {content.heroPrimaryLabel ? (
                   <a
                     href={content.heroPrimaryHref || "#collection"}
@@ -708,7 +709,7 @@ export default function Home() {
                   </a>
                 ) : null}
               </div>
-              <div className="mt-12 flex items-center gap-4 text-xs uppercase tracking-[.12em] text-white/40">
+              <div className="mt-9 flex items-center gap-4 text-xs uppercase tracking-[.12em] text-white/40">
                 <span className="grid h-8 w-8 place-items-center rounded-full border border-white/20">
                   <ArrowDown />
                 </span>
@@ -824,7 +825,7 @@ export default function Home() {
               .map(({ icon: Icon, title, copy }) => (
               <div
                 key={title}
-                className="flex items-center gap-3 px-2 py-5 md:justify-center md:px-5"
+                className="flex items-center gap-3 px-2 py-4 md:px-6"
               >
                 <Icon size={17} strokeWidth={1.5} className="text-[#8e6d3f]" />
                 <div>
@@ -840,7 +841,7 @@ export default function Home() {
 
         <section
           id="collection"
-          className="container scroll-mt-24 py-24 md:py-32"
+          className="container scroll-mt-24 py-14 md:py-20"
         >
           <SectionHeading
             eyebrow={content.collectionEyebrow}
@@ -848,7 +849,7 @@ export default function Home() {
             description={content.collectionDescription}
             action="Explore collection"
           />
-          <div className="mb-8 flex items-center gap-2 overflow-x-auto scroll-hide pb-1">
+          <div className="mb-6 flex items-center gap-2 overflow-x-auto scroll-hide pb-1">
             {filters.map(filter => (
               <button
                 key={filter}
@@ -921,7 +922,7 @@ export default function Home() {
             className="container pb-12 md:pb-16"
           >
             <div className="mb-6">
-              <div className="eyebrow mb-3">Admin-published / live offers</div>
+              <div className="eyebrow mb-3">Current offers / while they last</div>
               <h2
                 id="current-deals-title"
                 className="display text-[clamp(2.2rem,4vw,3.5rem)]"
@@ -977,9 +978,9 @@ export default function Home() {
           description={content.finderDescription}
         />
 
-        <section id="story" className="container scroll-mt-24 pb-24 md:pb-32">
+        <section id="story" className="container scroll-mt-24 pb-14 md:pb-20">
           <div className="grid overflow-hidden rounded-[1.8rem] bg-[#ded8cd] md:grid-cols-[1.1fr_.9fr]">
-            <div className="image-sheen min-h-[420px] bg-[#c7b08a] md:min-h-[570px]">
+            <div className="image-sheen relative min-h-[360px] bg-[#c7b08a] md:min-h-[480px]">
               {content.storyImage ? (
                 <img
                   src={imageUrl(content.storyImage, 1200)}
@@ -996,7 +997,7 @@ export default function Home() {
                 </div>
               ) : null}
             </div>
-            <div className="flex flex-col justify-between p-8 md:p-12">
+            <div className="flex flex-col justify-between p-7 md:p-10">
               <div>
                 <div className="eyebrow mb-5">{content.storyEyebrow}</div>
                 <h2 className="display max-w-md text-[clamp(2.8rem,5vw,4.8rem)]">
@@ -1013,7 +1014,7 @@ export default function Home() {
         {categories.length > 0 && (
           <section
             id="categories"
-            className="container scroll-mt-24 pb-24 md:pb-32"
+            className="container scroll-mt-24 pb-14 md:pb-20"
           >
             <SectionHeading
               eyebrow={content.categoriesEyebrow}
@@ -1058,7 +1059,7 @@ export default function Home() {
           </section>
         )}
 
-        <section className="container py-24 md:py-32">
+        <section className="container py-14 md:py-20">
           <SectionHeading
             eyebrow={content.moreEyebrow}
             title={content.moreTitle}
@@ -1077,7 +1078,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="container pb-24 md:pb-32">
+        <section className="container pb-14 md:pb-20">
           <div className="mb-8">
             <div className="eyebrow mb-3">{content.whyEyebrow}</div>
             <h2 className="display text-[clamp(2.7rem,5vw,4.5rem)]">
@@ -1117,8 +1118,8 @@ export default function Home() {
               ))}
           </div>
         </section>
-        <section className="container pb-24 md:pb-32">
-          <div className="relative overflow-hidden rounded-[1.8rem] bg-[#c7b08a] px-6 py-14 md:px-14 md:py-20">
+        <section className="container pb-14 md:pb-20">
+          <div className="relative overflow-hidden rounded-[1.8rem] bg-[#c7b08a] px-6 py-12 md:px-12 md:py-16">
             <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full border-[28px] border-white/10" />
             <div className="relative grid gap-10 md:grid-cols-[1fr_.8fr] md:items-end">
               <div>
@@ -1145,9 +1146,9 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="bg-[#151515] py-14 text-[#f5f0e6] md:py-20">
+      <footer className="bg-[#151515] py-12 text-[#f5f0e6] md:py-16">
         <div className="container">
-          <div className="grid gap-12 md:grid-cols-[1.2fr_1fr_1fr_1fr] md:gap-8">
+          <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr] md:gap-8">
             <div>
               <Logo light />
               <p className="mt-6 max-w-xs text-sm leading-relaxed text-white/45">
@@ -1201,7 +1202,7 @@ export default function Home() {
               )}
             </div>
           </div>
-          <div className="mt-16 flex flex-col justify-between gap-4 border-t border-white/10 pt-5 text-xs uppercase tracking-[.14em] text-white/30 md:flex-row">
+          <div className="mt-12 flex flex-col justify-between gap-2 border-t border-white/10 pt-5 text-xs uppercase tracking-[.14em] text-white/30 lg:flex-row lg:items-center">
             <span>
               © {new Date().getFullYear()} UKIZ-BD. Made with intention.
             </span>
