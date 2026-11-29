@@ -7,7 +7,8 @@ import { trpc } from "@/lib/trpc";
 // upload endpoint rightly rejects. Normalise every picked file to a reasonably
 // sized JPEG before it leaves the browser so a normal camera roll photo works.
 const MAX_INPUT_BYTES = 20 * 1024 * 1024;
-const MAX_OUTPUT_BYTES = 4.5 * 1024 * 1024;
+// Leave room for base64 and JSON within Vercel's 4.5 MB request body limit.
+const MAX_OUTPUT_BYTES = 3 * 1024 * 1024;
 const MAX_DIMENSION = 1600;
 const JPEG_QUALITY = 0.9;
 

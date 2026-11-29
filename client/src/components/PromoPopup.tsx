@@ -44,7 +44,6 @@ export function PromoPopup({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKey);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const dismiss = () => {

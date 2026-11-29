@@ -3,9 +3,15 @@ import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist/**", "node_modules/**", "drizzle/**"] },
+  { ignores: [".vercel/**", "dist/**", "node_modules/**", "drizzle/**"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
+  {
+    files: ["scripts/**/*.mjs"],
+    languageOptions: {
+      globals: { console: "readonly", fetch: "readonly", process: "readonly", URL: "readonly" },
+    },
+  },
   {
     plugins: { "react-hooks": reactHooks },
     rules: {
