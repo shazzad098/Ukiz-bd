@@ -1,10 +1,10 @@
 {
   "version": 2,
   "outputDirectory": "dist/public",
-  "rewrites": [
-    { "source": "/healthz", "destination": "/api" },
-    { "source": "/sitemap.xml", "destination": "/api" },
-    { "source": "/api/(.*)", "destination": "/api" },
-    { "source": "/(.*)", "destination": "/index.html" }
+  "routes": [
+    { "handle": "filesystem" },
+    { "src": "/api(?:/.*)?", "dest": "/api" },
+    { "src": "/(?:healthz|sitemap\\.xml)", "dest": "/api" },
+    { "src": "/.*", "methods": ["GET", "HEAD"], "dest": "/index.html" }
   ]
 }
