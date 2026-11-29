@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { createApp, validateRuntimeEnv } from "../server/_core/app";
+import { createApp, validateRuntimeEnv } from "./app";
 
 let app: ReturnType<typeof createApp> | null = null;
 
